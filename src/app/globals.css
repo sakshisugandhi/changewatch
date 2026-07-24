@@ -1,0 +1,56 @@
+@import "tailwindcss";
+
+:root {
+  /* Surfaces */
+  --background: #f7f8fa;
+  --surface: #ffffff;
+  --surface-sunken: #f1f2f5;
+  --border: #e5e7eb;
+
+  /* Sidebar (dark, fixed regardless of light/dark mode toggle) */
+  --sidebar-bg: #101114;
+  --sidebar-border: #23252b;
+  --sidebar-text: #9ca0aa;
+  --sidebar-text-active: #ffffff;
+
+  /* Text */
+  --foreground: #14161a;
+  --muted: #6b7280;
+  --muted-2: #9ca3af;
+
+  /* Accent */
+  --accent: #3b6cf6;
+  --accent-hover: #2f5ce0;
+  --accent-soft: #eaf0ff;
+
+  /* Status */
+  --success: #16a34a;
+  --success-soft: #e9f9ee;
+  --danger: #dc2626;
+  --danger-soft: #fdecec;
+  --warning: #d97706;
+  --paused: #9ca3af;
+
+  /* Diff colors */
+  --diff-add-bg: #e6ffed;
+  --diff-add-text: #1a7f37;
+  --diff-del-bg: #ffeef0;
+  --diff-del-text: #cf222e;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+}
+
+.mono {
+  font-family: var(--font-mono);
+}

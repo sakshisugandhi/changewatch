@@ -1,0 +1,124 @@
+// ChangeWatch — Prisma schema
+// Run `npx prisma migrate dev` after setting DATABASE_URL in .env
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum MonitorType {
+  WEBPAGE
+  API
+}
+
+enum CheckFrequency {
+  MIN_5
+  MIN_15
+  HOURLY
+  DAILY
+}
+
+enum MonitorStatus {
+  ACTIVE
+  PAUSED
+  ERROR
+}
+
+enum NotificationMode {
+  INSTANT
+  DIGEST
+}
+
+model User {
+  id            String    @id @default(uuid())
+  email         String    @unique
+  passwordHash  String?
+  name          String?
+  timezone      String    @default("UTC")
+  createdAt     DateTime  @default(now())
+
+  // Notification prefs
+  notificationMode   NotificationMode @default(INSTANT)
+  slackWebhookUrl    String?
+
+  monitors      Monitor[]
+
+  @@map("users")
+}
+
+model Monitor {
+  id              String         @id @default(uuid())
+  userId          String
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  name            String
+  url             String
+  type            MonitorType
+  frequency       CheckFrequency @default(HOURLY)
+  status          MonitorStatus  @default(ACTIVE)
+
+  // Webpage mode: CSS selector to scope the diff. API mode: JSON path(s) to watch.
+  selector        String?
+  jsonPaths       String[]       @default([])
+
+  // Patterns/fields to strip before diffing (timestamps, csrf tokens, etc.)
+  ignorePatterns  String[]       @default([])
+
+  lastCheckedAt   DateTime?
+  lastChangedAt   DateTime?
+  lastError       String?
+  consecutiveFails Int           @default(0)
+
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  snapshots       Snapshot[]
+  changeEvents    ChangeEvent[]
+
+  @@index([userId])
+  @@index([status, frequency])
+  @@map("monitors")
+}
+
+model Snapshot {
+  id            String    @id @default(uuid())
+  monitorId     String
+  monitor       Monitor   @relation(fields: [monitorId], references: [id], onDelete: Cascade)
+
+  contentHash   String
+  // Raw extracted content (post selector/ignore-pattern scoping). For large payloads,
+  // swap this for an object-storage pointer instead of storing inline.
+  rawContent    String
+
+  capturedAt    DateTime  @default(now())
+
+  changeEventsAsOld  ChangeEvent[] @relation("OldSnapshot")
+  changeEventsAsNew  ChangeEvent[] @relation("NewSnapshot")
+
+  @@index([monitorId, capturedAt])
+  @@map("snapshots")
+}
+
+model ChangeEvent {
+  id             String    @id @default(uuid())
+  monitorId      String
+  monitor        Monitor   @relation(fields: [monitorId], references: [id], onDelete: Cascade)
+
+  oldSnapshotId  String?
+  oldSnapshot    Snapshot? @relation("OldSnapshot", fields: [oldSnapshotId], references: [id])
+
+  newSnapshotId  String
+  newSnapshot    Snapshot  @relation("NewSnapshot", fields: [newSnapshotId], references: [id])
+
+  // Structured diff, e.g. { additions: 3, deletions: 1, fields: [...] }
+  diffSummary    Json
+
+  detectedAt     DateTime  @default(now())
+  notifiedAt     DateTime?
+
+  @@index([monitorId, detectedAt])
+  @@map("change_events")
+}
