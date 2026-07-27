@@ -15,7 +15,7 @@
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
     "worker": "tsx --env-file=.env src/worker/index.ts",
-    "worker:watch": "tsx --env-file=.env watch src/worker/index.ts"
+    "worker:watch": "tsx watch src/worker/index.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
