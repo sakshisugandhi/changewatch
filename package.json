@@ -14,7 +14,8 @@
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
-    "worker": "tsx --env-file=.env src/worker/index.ts",
+    "worker": "tsx src/worker/index.ts",
+    "worker:dev": "tsx --env-file=.env src/worker/index.ts",
     "worker:watch": "tsx watch src/worker/index.ts"
   },
   "prisma": {
