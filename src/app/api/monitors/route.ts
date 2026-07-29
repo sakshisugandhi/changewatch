@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
+import { FREE_MONITOR_LIMIT } from "@/lib/plan-limits";
 
 const VALID_TYPES = ["WEBPAGE", "API"] as const;
 const VALID_FREQUENCIES = ["MIN_5", "MIN_15", "HOURLY", "DAILY"] as const;
@@ -34,6 +35,16 @@ export async function POST(req: NextRequest) {
   }
   if (!VALID_FREQUENCIES.includes(body.frequency)) {
     return NextResponse.json({ error: "Invalid check frequency." }, { status: 400 });
+  }
+
+  const existingCount = await prisma.monitor.count({ where: { userId: session.user.id } });
+  if (existingCount >= FREE_MONITOR_LIMIT) {
+    return NextResponse.json(
+      {
+        error: `You've reached the free plan limit of ${FREE_MONITOR_LIMIT} monitors. Upgrade to add more.`,
+      },
+      { status: 403 }
+    );
   }
 
   try {

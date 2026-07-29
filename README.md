@@ -73,11 +73,14 @@ npm run db:studio     # opens Prisma Studio — a GUI to browse/edit your DB dir
   - Already-logged-in visitors hitting `/` are redirected straight to `/monitors` instead of seeing the marketing page again
   - `src/middleware.ts` was switched from a fragile "protect everything except X" regex to an **explicit allow-list** of protected route prefixes (`/monitors`, `/dashboard`, `/settings`, `/billing`) — the old pattern was silently still requiring login on `/`, which would have made the whole landing page unreachable
 
+- **Settings page** (`/settings`) — Profile tab (name, timezone) and Notifications tab (instant vs. daily digest, optional Slack webhook URL), both wired to `PATCH /api/user`
+- **Billing page** (`/billing`) — current plan + a real usage bar (monitors used vs. free-plan limit), plus a 3-tier plan comparison. Payments aren't wired to Stripe yet (buttons are inert "coming soon"), but the **free-plan limit is actually enforced**, not just decorative: `POST /api/monitors` now checks `src/lib/plan-limits.ts` and returns a 403 once a user hits 3 monitors, and the Billing page's usage bar reads from the same constant so they can't drift out of sync
+
 ## Next steps (in order)
 
 1. **OAuth (Google sign-in)** — add a `Google` provider alongside `Credentials` in `src/lib/auth.ts`; requires a Google Cloud OAuth client and `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET` env vars.
 2. **Email verification / password reset** — signup currently creates an account immediately with no verification step.
-3. **Settings & Billing pages** — currently only linked from the sidebar nav, not built yet. Can start minimal (even static placeholder content is fine for a resume project).
+3. **Real Stripe integration** — replace the inert "Upgrade" buttons on `/billing` with actual Stripe Checkout sessions; on webhook success, update the user's plan and raise `FREE_MONITOR_LIMIT`'s effective value per-user (currently a single global constant).
 4. **Puppeteer support (stretch)** — some pages render content via JS after load, so a plain `fetch` sees an empty shell. Swap `fetch-url.ts`'s implementation for Puppeteer/Playwright when `monitor.type === "WEBPAGE"` and a flag like `requiresJs` is set.
 5. **Deploy** — Vercel for the Next.js app + worker deployed separately (Railway/Render background worker, or a small VM) since the worker needs to run continuously, which Vercel's serverless functions don't support.
 
@@ -88,6 +91,8 @@ npm run db:seed
 ```
 
 This prints the demo login credentials to your terminal (`demo@changewatch.local` / `changeme123`). Use those at `/login`, or just sign up for a new account at `/signup` — either way you'll land on your own empty (or seeded) `/monitors` page.
+
+Note: the seed script inserts monitors directly via Prisma, bypassing the API's plan-limit check — so the demo account ends up with 8 monitors against a free-plan limit of 3. That's actually a convenient demo: visit `/billing` while logged in as the demo user to see the "limit reached" state rendered for real, rather than needing to manually create monitors until you hit it.
 
 ## Project structure
 

@@ -45,3 +45,12 @@ export interface MonitorDetailItem extends MonitorListItem {
   createdAt: string;
   totalChecks: number;
 }
+
+export interface UserSettings {
+  id: string;
+  name: string | null;
+  email: string;
+  timezone: string;
+  notificationMode: "INSTANT" | "DIGEST";
+  slackWebhookUrl: string | null;
+}
