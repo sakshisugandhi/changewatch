@@ -19,6 +19,7 @@ export default async function SettingsPage() {
       timezone: true,
       notificationMode: true,
       slackWebhookUrl: true,
+      webhookUrl: true,
     },
   });
   if (!user) redirect("/login");

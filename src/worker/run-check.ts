@@ -4,7 +4,7 @@ import { fetchUrl } from "./fetch-url";
 import { extractContent } from "./extract";
 import { hashContent } from "./hash";
 import { computeDiff } from "./diff";
-import { sendChangeAlert } from "./notify";
+import { sendChangeAlert, sendWebhookAlerts } from "./notify";
 
 const MAX_CONSECUTIVE_FAILS_BEFORE_ERROR_STATUS = 3;
 
@@ -44,7 +44,7 @@ export async function runCheck(monitor: Monitor): Promise<void> {
       // compare against — the very first check just establishes a baseline.
       const diff = computeDiff(lastSnapshot.rawContent, extracted, monitor.type);
 
-        await prisma.changeEvent.create({
+        const event = await prisma.changeEvent.create({
           data: {
             monitorId: monitor.id,
             oldSnapshotId: lastSnapshot.id,
@@ -54,13 +54,22 @@ export async function runCheck(monitor: Monitor): Promise<void> {
         });
 
         const user = await prisma.user.findUnique({ where: { id: monitor.userId } });
-        if (user) {
-          await sendChangeAlert({
-            toEmail: user.email,
-            monitorName: monitor.name,
-            monitorUrl: monitor.url,
-            diff,
-          });
+        if (user?.notificationMode === "INSTANT") {
+          try {
+            await Promise.all([
+              sendChangeAlert({ toEmail: user.email, monitorName: monitor.name, monitorUrl: monitor.url, diff }),
+              sendWebhookAlerts({
+                slackWebhookUrl: user.slackWebhookUrl,
+                webhookUrl: user.webhookUrl,
+                monitorName: monitor.name,
+                monitorUrl: monitor.url,
+                diff,
+              }),
+            ]);
+            await prisma.changeEvent.update({ where: { id: event.id }, data: { notifiedAt: new Date() } });
+          } catch (notificationError) {
+            console.error(`[notification failed] ${monitor.name}:`, notificationError);
+          }
         }
       }
     }

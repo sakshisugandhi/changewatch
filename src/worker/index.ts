@@ -2,6 +2,7 @@ import cron from "node-cron";
 import { prisma } from "../lib/prisma";
 import { runCheck } from "./run-check";
 import { FREQUENCY_MS } from "./frequency";
+import { sendDailyDigests } from "./digest";
 
 const CONCURRENCY = 5;
 const TICK_SCHEDULE = "* * * * *"; // every minute — the finest-grained frequency (5 min) is still safely divisible
@@ -42,4 +43,10 @@ tick().catch((err) => console.error("[tick error]", err));
 
 cron.schedule(TICK_SCHEDULE, () => {
   tick().catch((err) => console.error("[tick error]", err));
+});
+
+// Digest users receive one consolidated email each day. The schedule is UTC;
+// queued events remain pending if delivery temporarily fails.
+cron.schedule("0 9 * * *", () => {
+  sendDailyDigests().catch((err) => console.error("[digest error]", err));
 });

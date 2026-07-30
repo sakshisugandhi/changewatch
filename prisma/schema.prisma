@@ -43,6 +43,7 @@ model User {
   // Notification prefs
   notificationMode   NotificationMode @default(INSTANT)
   slackWebhookUrl    String?
+  webhookUrl         String?
 
   monitors      Monitor[]
 

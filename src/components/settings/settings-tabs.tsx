@@ -172,13 +172,14 @@ function ProfileForm({ initial }: { initial: UserSettings }) {
 function NotificationsForm({ initial }: { initial: UserSettings }) {
   const [mode, setMode] = useState(initial.notificationMode);
   const [slackUrl, setSlackUrl] = useState(initial.slackWebhookUrl ?? "");
+  const [webhookUrl, setWebhookUrl] = useState(initial.webhookUrl ?? "");
   const { save, saving, saved, error } = useSaveSettings();
 
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        save({ notificationMode: mode, slackWebhookUrl: slackUrl });
+        save({ notificationMode: mode, slackWebhookUrl: slackUrl, webhookUrl });
       }}
       className="space-y-5"
     >
@@ -200,6 +201,22 @@ function NotificationsForm({ initial }: { initial: UserSettings }) {
             description="Get one summary email per day instead of one per change."
           />
         </div>
+      </div>
+
+      <div>
+        <label className="mb-1.5 block text-[13px] font-medium text-[var(--foreground)]">
+          Generic webhook URL <span className="text-[var(--muted-2)] font-normal">(optional)</span>
+        </label>
+        <input
+          type="url"
+          value={webhookUrl}
+          onChange={(e) => setWebhookUrl(e.target.value)}
+          placeholder="https://example.com/change-events"
+          className="mono w-full rounded-lg border border-[var(--border)] px-3 py-2 text-[13px] outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft)]"
+        />
+        <p className="mt-1 text-[12px] text-[var(--muted-2)]">
+          Receive a structured JSON event payload in any HTTPS-compatible service.
+        </p>
       </div>
 
       <div>

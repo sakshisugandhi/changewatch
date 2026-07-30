@@ -17,6 +17,7 @@ export async function GET() {
       timezone: true,
       notificationMode: true,
       slackWebhookUrl: true,
+      webhookUrl: true,
     },
   });
 
@@ -54,6 +55,19 @@ export async function PATCH(req: NextRequest) {
     data.slackWebhookUrl = url || null;
   }
 
+  if (body.webhookUrl !== undefined) {
+    const url = typeof body.webhookUrl === "string" ? body.webhookUrl.trim() : "";
+    if (url) {
+      try {
+        const parsed = new URL(url);
+        if (parsed.protocol !== "https:") throw new Error("not https");
+      } catch {
+        return NextResponse.json({ error: "Webhook URL must be a valid HTTPS URL." }, { status: 400 });
+      }
+    }
+    data.webhookUrl = url || null;
+  }
+
   const user = await prisma.user.update({
     where: { id: session.user.id },
     data,
@@ -64,6 +78,7 @@ export async function PATCH(req: NextRequest) {
       timezone: true,
       notificationMode: true,
       slackWebhookUrl: true,
+      webhookUrl: true,
     },
   });
 

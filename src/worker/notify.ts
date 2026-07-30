@@ -7,6 +7,14 @@ interface SendChangeAlertInput {
   diff: DiffSummary;
 }
 
+interface WebhookAlertInput {
+  monitorName: string;
+  monitorUrl: string;
+  diff: DiffSummary;
+  webhookUrl?: string | null;
+  slackWebhookUrl?: string | null;
+}
+
 /**
  * Sends a change-alert email via Resend's HTTP API. If RESEND_API_KEY isn't
  * set (e.g. local dev without email configured yet), this logs to the
@@ -41,6 +49,64 @@ export async function sendChangeAlert({ toEmail, monitorName, monitorUrl, diff }
     const body = await res.text().catch(() => "");
     throw new Error(`Resend API error (${res.status}): ${body}`);
   }
+}
+
+export async function sendWebhookAlerts({ webhookUrl, slackWebhookUrl, monitorName, monitorUrl, diff }: WebhookAlertInput) {
+  const summary = {
+    monitorName,
+    monitorUrl,
+    additions: diff.additions,
+    deletions: diff.deletions,
+    preview: diff.preview,
+  };
+  const deliveries: Promise<void>[] = [];
+
+  if (slackWebhookUrl) {
+    deliveries.push(postJson(slackWebhookUrl, {
+      text: `Change detected: *${monitorName}* (+${diff.additions} / -${diff.deletions})\n${monitorUrl}`,
+      blocks: [
+        { type: "section", text: { type: "mrkdwn", text: `*Change detected: ${monitorName}*\n<${monitorUrl}|Open monitored URL>` } },
+        { type: "section", text: { type: "mrkdwn", text: `+${diff.additions} added · -${diff.deletions} removed` } },
+      ],
+    }));
+  }
+  if (webhookUrl) deliveries.push(postJson(webhookUrl, { type: "change.detected", occurredAt: new Date().toISOString(), ...summary }));
+  await Promise.all(deliveries);
+}
+
+export async function sendDigestAlert({
+  toEmail,
+  changes,
+}: {
+  toEmail: string;
+  changes: Array<{ monitorName: string; monitorUrl: string; detectedAt: Date }>;
+}) {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
+    console.log(`[digest skipped — no RESEND_API_KEY] Would have alerted ${toEmail} about ${changes.length} change(s)`);
+    return;
+  }
+  const items = changes.map((change) => `<li><a href="${escapeHtml(change.monitorUrl)}">${escapeHtml(change.monitorName)}</a> — ${change.detectedAt.toISOString()}</li>`).join("");
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from: process.env.ALERTS_FROM_EMAIL ?? "alerts@changewatch.local",
+      to: toEmail,
+      subject: `ChangeWatch daily digest: ${changes.length} change${changes.length === 1 ? "" : "s"}`,
+      html: `<div style="font-family:-apple-system,sans-serif"><h2>Your daily ChangeWatch digest</h2><p>${changes.length} monitored change(s) were detected.</p><ul>${items}</ul></div>`,
+    }),
+  });
+  if (!response.ok) throw new Error(`Resend API error (${response.status})`);
+}
+
+async function postJson(url: string, body: unknown) {
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "User-Agent": "ChangeWatch/1.0" },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) throw new Error(`Webhook delivery failed with HTTP ${response.status}`);
 }
 
 function renderEmailHtml({

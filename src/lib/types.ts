@@ -60,4 +60,5 @@ export interface UserSettings {
   timezone: string;
   notificationMode: "INSTANT" | "DIGEST";
   slackWebhookUrl: string | null;
+  webhookUrl: string | null;
 }
