@@ -54,3 +54,19 @@ body {
 .mono {
   font-family: var(--font-mono);
 }
+
+.field {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  padding: 0.5rem 0.625rem;
+  color: var(--foreground);
+  font-size: 0.8125rem;
+  outline: none;
+}
+
+.field:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
