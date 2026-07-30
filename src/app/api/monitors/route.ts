@@ -6,6 +6,11 @@ import { FREE_MONITOR_LIMIT } from "@/lib/plan-limits";
 const VALID_TYPES = ["WEBPAGE", "API"] as const;
 const VALID_FREQUENCIES = ["MIN_5", "MIN_15", "HOURLY", "DAILY"] as const;
 
+function stringList(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((item): item is string => typeof item === "string").map((item) => item.trim()).filter(Boolean);
+}
+
 export async function GET() {
   const session = await auth();
   if (!session?.user?.id) {
@@ -37,6 +42,15 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid check frequency." }, { status: 400 });
   }
 
+  const selector = typeof body.selector === "string" ? body.selector.trim() : "";
+  const jsonPaths = stringList(body.jsonPaths);
+  if (body.type === "WEBPAGE" && jsonPaths.length > 0) {
+    return NextResponse.json({ error: "JSON paths can only be used for API monitors." }, { status: 400 });
+  }
+  if (body.type === "API" && selector) {
+    return NextResponse.json({ error: "CSS selectors can only be used for webpage monitors." }, { status: 400 });
+  }
+
   const existingCount = await prisma.monitor.count({ where: { userId: session.user.id } });
   if (existingCount >= FREE_MONITOR_LIMIT) {
     return NextResponse.json(
@@ -55,8 +69,9 @@ export async function POST(req: NextRequest) {
         url: body.url.trim(),
         type: body.type,
         frequency: body.frequency,
-        ignorePatterns: Array.isArray(body.ignorePatterns) ? body.ignorePatterns : [],
-        selector: typeof body.selector === "string" ? body.selector : null,
+        ignorePatterns: stringList(body.ignorePatterns),
+        selector: selector || null,
+        jsonPaths,
       },
     });
 

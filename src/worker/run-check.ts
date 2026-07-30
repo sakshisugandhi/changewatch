@@ -15,6 +15,7 @@ export async function runCheck(monitor: Monitor): Promise<void> {
       type: monitor.type,
       rawContent: raw,
       selector: monitor.selector,
+      jsonPaths: monitor.jsonPaths,
       ignorePatterns: monitor.ignorePatterns,
     });
     const contentHash = hashContent(extracted);
@@ -26,36 +27,41 @@ export async function runCheck(monitor: Monitor): Promise<void> {
 
     const changed = !lastSnapshot || lastSnapshot.contentHash !== contentHash;
 
-    const newSnapshot = await prisma.snapshot.create({
-      data: {
-        monitorId: monitor.id,
-        contentHash,
-        rawContent: extracted,
-      },
-    });
+    if (changed) {
+      // Snapshots are baselines, not a log of every successful poll. Keeping
+      // only the initial snapshot and content-changing versions prevents
+      // storage from growing with identical response bodies.
+      const newSnapshot = await prisma.snapshot.create({
+        data: {
+          monitorId: monitor.id,
+          contentHash,
+          rawContent: extracted,
+        },
+      });
 
-    if (changed && lastSnapshot) {
+      if (lastSnapshot) {
       // Only fire a "change event" when there WAS a previous snapshot to
       // compare against — the very first check just establishes a baseline.
       const diff = computeDiff(lastSnapshot.rawContent, extracted, monitor.type);
 
-      await prisma.changeEvent.create({
-        data: {
-          monitorId: monitor.id,
-          oldSnapshotId: lastSnapshot.id,
-          newSnapshotId: newSnapshot.id,
-          diffSummary: JSON.parse(JSON.stringify(diff)), // plain JSON for the Prisma Json column
-        },
-      });
-
-      const user = await prisma.user.findUnique({ where: { id: monitor.userId } });
-      if (user) {
-        await sendChangeAlert({
-          toEmail: user.email,
-          monitorName: monitor.name,
-          monitorUrl: monitor.url,
-          diff,
+        await prisma.changeEvent.create({
+          data: {
+            monitorId: monitor.id,
+            oldSnapshotId: lastSnapshot.id,
+            newSnapshotId: newSnapshot.id,
+            diffSummary: JSON.parse(JSON.stringify(diff)), // plain JSON for the Prisma Json column
+          },
         });
+
+        const user = await prisma.user.findUnique({ where: { id: monitor.userId } });
+        if (user) {
+          await sendChangeAlert({
+            toEmail: user.email,
+            monitorName: monitor.name,
+            monitorUrl: monitor.url,
+            diff,
+          });
+        }
       }
     }
 
@@ -65,6 +71,7 @@ export async function runCheck(monitor: Monitor): Promise<void> {
         status: "ACTIVE",
         lastCheckedAt: new Date(),
         lastChangedAt: changed ? new Date() : monitor.lastChangedAt,
+        checkCount: { increment: 1 },
         lastError: null,
         consecutiveFails: 0,
       },

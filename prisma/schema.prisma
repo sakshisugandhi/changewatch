@@ -69,6 +69,7 @@ model Monitor {
 
   lastCheckedAt   DateTime?
   lastChangedAt   DateTime?
+  checkCount      Int            @default(0)
   lastError       String?
   consecutiveFails Int           @default(0)
 

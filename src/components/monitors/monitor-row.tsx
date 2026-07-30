@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Eye } from "lucide-react";
 import type { MonitorListItem } from "@/lib/types";
@@ -11,14 +10,8 @@ import { TypeBadge } from "./type-badge";
 
 export function MonitorRow({ monitor }: { monitor: MonitorListItem }) {
   const isError = monitor.status === "ERROR";
-  const [checkedLabel, setCheckedLabel] = useState("—");
-  const [changedLabel, setChangedLabel] = useState("—");
-
-  useEffect(() => {
-    const referenceTime = Date.now();
-    setCheckedLabel(timeAgo(monitor.lastCheckedAt, referenceTime));
-    setChangedLabel(timeAgo(monitor.lastChangedAt, referenceTime));
-  }, [monitor.lastCheckedAt, monitor.lastChangedAt]);
+  const checkedLabel = timeAgo(monitor.lastCheckedAt);
+  const changedLabel = timeAgo(monitor.lastChangedAt);
 
   return (
     <div className="grid grid-cols-[1fr_100px_120px_140px_140px_90px] items-center gap-4 border-b border-[var(--border)] px-6 py-3.5 last:border-b-0 hover:bg-[var(--surface-sunken)]/60">

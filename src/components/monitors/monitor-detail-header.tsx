@@ -89,6 +89,9 @@ export function MonitorDetailHeader({ monitor }: { monitor: MonitorDetailItem })
         <Stat label="Last checked">{timeAgo(monitor.lastCheckedAt)}</Stat>
         <Stat label="Total checks">{monitor.totalChecks}</Stat>
         {monitor.selector && <Stat label="Selector"><span className="mono">{monitor.selector}</span></Stat>}
+        {monitor.jsonPaths.length > 0 && (
+          <Stat label="JSON paths"><span className="mono">{monitor.jsonPaths.join(", ")}</span></Stat>
+        )}
       </div>
     </div>
   );

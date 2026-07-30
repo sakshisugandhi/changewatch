@@ -31,6 +31,12 @@ export interface DiffSummaryItem {
   additions: number;
   deletions: number;
   preview: DiffLineItem[];
+  fields?: Array<{
+    path: string;
+    type: "added" | "removed" | "changed";
+    oldValue?: unknown;
+    newValue?: unknown;
+  }>;
 }
 
 export interface ChangeEventListItem {
@@ -41,6 +47,7 @@ export interface ChangeEventListItem {
 
 export interface MonitorDetailItem extends MonitorListItem {
   selector: string | null;
+  jsonPaths: string[];
   ignorePatterns: string[];
   createdAt: string;
   totalChecks: number;

@@ -4,6 +4,7 @@ interface ExtractInput {
   type: "WEBPAGE" | "API";
   rawContent: string;
   selector: string | null;
+  jsonPaths: string[];
   ignorePatterns: string[];
 }
 
@@ -12,11 +13,11 @@ interface ExtractInput {
  * want to diff — stripping out noise (ads, timestamps, session tokens) so we
  * don't fire false-positive change alerts on every single check.
  */
-export function extractContent({ type, rawContent, selector, ignorePatterns }: ExtractInput): string {
+export function extractContent({ type, rawContent, selector, jsonPaths, ignorePatterns }: ExtractInput): string {
   if (type === "WEBPAGE") {
     return extractWebpageContent(rawContent, selector, ignorePatterns);
   }
-  return extractApiContent(rawContent, ignorePatterns);
+  return extractApiContent(rawContent, jsonPaths, ignorePatterns);
 }
 
 function extractWebpageContent(html: string, selector: string | null, ignorePatterns: string[]): string {
@@ -54,7 +55,7 @@ function extractWebpageContent(html: string, selector: string | null, ignorePatt
     .join("\n");
 }
 
-function extractApiContent(rawJson: string, ignorePatterns: string[]): string {
+function extractApiContent(rawJson: string, jsonPaths: string[], ignorePatterns: string[]): string {
   let parsed: unknown;
   try {
     parsed = JSON.parse(rawJson);
@@ -64,11 +65,49 @@ function extractApiContent(rawJson: string, ignorePatterns: string[]): string {
     return rawJson.trim();
   }
 
-  const stripped = stripKeys(parsed, new Set(ignorePatterns));
+  const scoped = jsonPaths.length > 0 ? pickJsonPaths(parsed, jsonPaths) : parsed;
+  const stripped = stripKeys(scoped, new Set(ignorePatterns));
   const sorted = sortKeysDeep(stripped);
   // Stable, pretty-printed JSON so key-order or formatting differences from
   // the server don't register as false-positive diffs.
   return JSON.stringify(sorted, null, 2);
+}
+
+/**
+ * Selects the requested JSON values and keeps their requested path as the
+ * output key. Supported paths use dot notation and numeric array indexes,
+ * e.g. `data.price` or `items.0.name`. Keeping the path makes a focused API
+ * diff self-explanatory and avoids accidentally comparing the whole payload.
+ */
+function pickJsonPaths(value: unknown, paths: string[]): Record<string, unknown> {
+  const picked: Record<string, unknown> = {};
+
+  for (const rawPath of paths) {
+    const path = rawPath.trim();
+    if (!path) continue;
+    const selected = getJsonPath(value, path);
+    if (selected.found) picked[path] = selected.value;
+  }
+
+  return picked;
+}
+
+function getJsonPath(value: unknown, path: string): { found: boolean; value?: unknown } {
+  const segments = path.replace(/^\$\.?/, "").split(".").filter(Boolean);
+  let current = value;
+
+  for (const segment of segments) {
+    if (Array.isArray(current)) {
+      const index = Number(segment);
+      if (!Number.isInteger(index) || index < 0 || index >= current.length) return { found: false };
+      current = current[index];
+      continue;
+    }
+    if (current === null || typeof current !== "object" || !(segment in current)) return { found: false };
+    current = (current as Record<string, unknown>)[segment];
+  }
+
+  return { found: true, value: current };
 }
 
 function sortKeysDeep(value: unknown): unknown {

@@ -9,7 +9,8 @@ interface AddMonitorModalProps {
   onCreated: () => void;
 }
 
-const SUGGESTED_PATTERNS = ["[data-timestamp]", "#csrf-token", ".live-count", "[data-session]"];
+const WEBPAGE_PATTERN_SUGGESTIONS = ["[data-timestamp]", "#csrf-token", ".live-count", "[data-session]"];
+const API_PATTERN_SUGGESTIONS = ["timestamp", "updatedAt", "requestId", "traceId"];
 
 const FREQUENCY_OPTIONS = [
   { value: "MIN_5", label: "Every 5 min" },
@@ -24,13 +25,17 @@ export function AddMonitorModal({ open, onClose, onCreated }: AddMonitorModalPro
   const [url, setUrl] = useState("");
   const [frequency, setFrequency] = useState<(typeof FREQUENCY_OPTIONS)[number]["value"]>("HOURLY");
   const [patterns, setPatterns] = useState<string[]>(["[data-timestamp]"]);
+  const [selector, setSelector] = useState("");
+  const [jsonPathsText, setJsonPathsText] = useState("");
+  const [customPattern, setCustomPattern] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   if (!open) return null;
 
   function addPattern(p: string) {
-    if (!patterns.includes(p)) setPatterns([...patterns, p]);
+    const pattern = p.trim();
+    if (pattern && !patterns.includes(pattern)) setPatterns([...patterns, pattern]);
   }
 
   function removePattern(p: string) {
@@ -43,6 +48,9 @@ export function AddMonitorModal({ open, onClose, onCreated }: AddMonitorModalPro
     setType("WEBPAGE");
     setFrequency("HOURLY");
     setPatterns(["[data-timestamp]"]);
+    setSelector("");
+    setJsonPathsText("");
+    setCustomPattern("");
     setError(null);
   }
 
@@ -63,6 +71,11 @@ export function AddMonitorModal({ open, onClose, onCreated }: AddMonitorModalPro
           type,
           frequency,
           ignorePatterns: patterns,
+          selector: type === "WEBPAGE" ? selector.trim() : undefined,
+          jsonPaths:
+            type === "API"
+              ? jsonPathsText.split(/[\n,]/).map((path) => path.trim()).filter(Boolean)
+              : undefined,
         }),
       });
       if (!res.ok) {
@@ -136,7 +149,10 @@ export function AddMonitorModal({ open, onClose, onCreated }: AddMonitorModalPro
             </label>
             <div className="grid grid-cols-2 gap-2">
               <button
-                onClick={() => setType("WEBPAGE")}
+                onClick={() => {
+                  setType("WEBPAGE");
+                  setPatterns((current) => current.length === 0 ? ["[data-timestamp]"] : current);
+                }}
                 className={`flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-[13.5px] font-medium transition-colors ${
                   type === "WEBPAGE"
                     ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
@@ -146,7 +162,10 @@ export function AddMonitorModal({ open, onClose, onCreated }: AddMonitorModalPro
                 <Globe className="h-4 w-4" /> Webpage
               </button>
               <button
-                onClick={() => setType("API")}
+                onClick={() => {
+                  setType("API");
+                  setPatterns((current) => current.filter((pattern) => !WEBPAGE_PATTERN_SUGGESTIONS.includes(pattern)));
+                }}
                 className={`flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-[13.5px] font-medium transition-colors ${
                   type === "API"
                     ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
@@ -162,6 +181,40 @@ export function AddMonitorModal({ open, onClose, onCreated }: AddMonitorModalPro
                 : "Track structural changes in a JSON API response."}
             </p>
           </div>
+
+          {type === "WEBPAGE" ? (
+            <div>
+              <label className="mb-1.5 block text-[13px] font-medium text-[var(--foreground)]">
+                CSS selector <span className="font-normal text-[var(--muted-2)]">(optional)</span>
+              </label>
+              <input
+                type="text"
+                value={selector}
+                onChange={(e) => setSelector(e.target.value)}
+                placeholder="e.g. main .pricing-table"
+                className="mono w-full rounded-lg border border-[var(--border)] px-3 py-2 text-[13.5px] outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft)]"
+              />
+              <p className="mt-1.5 text-[12px] text-[var(--muted-2)]">
+                Monitor only this part of the page instead of its entire body.
+              </p>
+            </div>
+          ) : (
+            <div>
+              <label className="mb-1.5 block text-[13px] font-medium text-[var(--foreground)]">
+                JSON paths <span className="font-normal text-[var(--muted-2)]">(optional)</span>
+              </label>
+              <textarea
+                value={jsonPathsText}
+                onChange={(e) => setJsonPathsText(e.target.value)}
+                placeholder={"data.price\nitems.0.name"}
+                rows={3}
+                className="mono w-full resize-y rounded-lg border border-[var(--border)] px-3 py-2 text-[13.5px] outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft)]"
+              />
+              <p className="mt-1.5 text-[12px] text-[var(--muted-2)]">
+                One dot-notation path per line (or comma-separated). Leave empty to compare the complete response.
+              </p>
+            </div>
+          )}
 
           {/* Frequency */}
           <div>
@@ -187,7 +240,9 @@ export function AddMonitorModal({ open, onClose, onCreated }: AddMonitorModalPro
               Ignore patterns
             </label>
             <p className="mb-2 text-[12px] text-[var(--muted-2)]">
-              CSS selectors for elements to exclude from comparison (timestamps, counters, etc.)
+              {type === "WEBPAGE"
+                ? "CSS selectors for elements to exclude from comparison (timestamps, counters, etc.)"
+                : "JSON key names to exclude everywhere in the response (timestamps, request IDs, etc.)"}
             </p>
             <div className="flex flex-wrap gap-1.5 rounded-lg border border-[var(--border)] p-2">
               {patterns.map((p) => (
@@ -204,7 +259,8 @@ export function AddMonitorModal({ open, onClose, onCreated }: AddMonitorModalPro
             </div>
             <div className="mt-2 flex flex-wrap gap-1.5">
               <span className="text-[12px] text-[var(--muted-2)] self-center">Suggestions:</span>
-              {SUGGESTED_PATTERNS.filter((p) => !patterns.includes(p)).map((p) => (
+              {(type === "WEBPAGE" ? WEBPAGE_PATTERN_SUGGESTIONS : API_PATTERN_SUGGESTIONS)
+                .filter((p) => !patterns.includes(p)).map((p) => (
                 <button
                   key={p}
                   onClick={() => addPattern(p)}
@@ -213,6 +269,32 @@ export function AddMonitorModal({ open, onClose, onCreated }: AddMonitorModalPro
                   <Plus className="h-3 w-3" /> {p}
                 </button>
               ))}
+            </div>
+            <div className="mt-2 flex gap-2">
+              <input
+                type="text"
+                value={customPattern}
+                onChange={(e) => setCustomPattern(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    addPattern(customPattern);
+                    setCustomPattern("");
+                  }
+                }}
+                placeholder={type === "WEBPAGE" ? ".ad-banner" : "volatileField"}
+                className="mono min-w-0 flex-1 rounded-lg border border-[var(--border)] px-3 py-2 text-[12.5px] outline-none focus:border-[var(--accent)]"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  addPattern(customPattern);
+                  setCustomPattern("");
+                }}
+                className="rounded-lg border border-[var(--border)] px-3 py-2 text-[12.5px] font-medium text-[var(--foreground)] hover:bg-[var(--surface-sunken)]"
+              >
+                Add
+              </button>
             </div>
           </div>
         </div>

@@ -18,14 +18,11 @@ export default async function MonitorDetailPage({ params }: { params: Promise<{ 
   const monitor = await prisma.monitor.findFirst({ where: { id, userId: session.user.id } });
   if (!monitor) notFound();
 
-  const [changeEvents, totalChecks] = await Promise.all([
-    prisma.changeEvent.findMany({
-      where: { monitorId: id },
-      orderBy: { detectedAt: "desc" },
-      take: 50,
-    }),
-    prisma.snapshot.count({ where: { monitorId: id } }),
-  ]);
+  const changeEvents = await prisma.changeEvent.findMany({
+    where: { monitorId: id },
+    orderBy: { detectedAt: "desc" },
+    take: 500,
+  });
 
   const monitorItem: MonitorDetailItem = {
     id: monitor.id,
@@ -38,9 +35,10 @@ export default async function MonitorDetailPage({ params }: { params: Promise<{ 
     lastChangedAt: monitor.lastChangedAt?.toISOString() ?? null,
     lastError: monitor.lastError,
     selector: monitor.selector,
+    jsonPaths: monitor.jsonPaths,
     ignorePatterns: monitor.ignorePatterns,
     createdAt: monitor.createdAt.toISOString(),
-    totalChecks,
+    totalChecks: monitor.checkCount,
   };
 
   const events: ChangeEventListItem[] = changeEvents.map((e) => ({
@@ -61,7 +59,7 @@ export default async function MonitorDetailPage({ params }: { params: Promise<{ 
       <MonitorDetailHeader monitor={monitorItem} />
 
       <h2 className="mb-3 text-[14px] font-semibold text-[var(--foreground)]">Change history</h2>
-      <ChangeTimeline events={events} />
+      <ChangeTimeline monitorId={id} events={events} />
     </div>
   );
 }
