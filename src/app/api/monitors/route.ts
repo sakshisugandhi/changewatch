@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
-import { FREE_MONITOR_LIMIT } from "@/lib/plan-limits";
+import { monitorLimitFor } from "@/lib/plan-limits";
 
 const VALID_TYPES = ["WEBPAGE", "API"] as const;
 const VALID_FREQUENCIES = ["MIN_5", "MIN_15", "HOURLY", "DAILY"] as const;
@@ -51,11 +51,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "CSS selectors can only be used for webpage monitors." }, { status: 400 });
   }
 
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: session.user.id } });
+  const limit = monitorLimitFor(user.plan);
   const existingCount = await prisma.monitor.count({ where: { userId: session.user.id } });
-  if (existingCount >= FREE_MONITOR_LIMIT) {
+  if (existingCount >= limit) {
     return NextResponse.json(
       {
-        error: `You've reached the free plan limit of ${FREE_MONITOR_LIMIT} monitors. Upgrade to add more.`,
+        error: `You've reached the ${user.plan.toLowerCase()} plan limit of ${limit} monitors. Upgrade to add more.`,
       },
       { status: 403 }
     );

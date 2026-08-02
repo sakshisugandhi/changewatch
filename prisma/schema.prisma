@@ -32,6 +32,23 @@ enum NotificationMode {
   DIGEST
 }
 
+enum PlanTier {
+  FREE
+  PRO
+  TEAM
+}
+
+// Mirrors Razorpay subscription entity statuses we actually act on.
+// See: https://razorpay.com/docs/payments/subscriptions/entity/#subscription-status
+enum SubscriptionStatus {
+  CREATED
+  ACTIVE
+  PENDING
+  HALTED
+  CANCELLED
+  COMPLETED
+}
+
 model User {
   id            String    @id @default(uuid())
   email         String    @unique
@@ -44,6 +61,13 @@ model User {
   notificationMode   NotificationMode @default(INSTANT)
   slackWebhookUrl    String?
   webhookUrl         String?
+
+  // Billing — Razorpay
+  plan                    PlanTier            @default(FREE)
+  razorpayCustomerId      String?             @unique
+  razorpaySubscriptionId  String?             @unique
+  subscriptionStatus      SubscriptionStatus?
+  currentPeriodEnd        DateTime?
 
   monitors      Monitor[]
 
