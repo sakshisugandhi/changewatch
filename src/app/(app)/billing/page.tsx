@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { Check } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
-import { monitorLimitFor, PLAN_DISPLAY } from "@/lib/plan-limits";
+import { monitorLimitFor, PLAN_DISPLAY, effectivePlan } from "@/lib/plan-limits";
 import { UpgradeButton } from "@/components/billing/upgrade-button";
 import type { PlanTier } from "@prisma/client";
 
@@ -26,12 +26,14 @@ export default async function BillingPage() {
   if (!session?.user?.id) redirect("/login");
 
   const user = await prisma.user.findUniqueOrThrow({ where: { id: session.user.id } });
+  const currentTier = effectivePlan(user);
+  const isOneTimeGrant = currentTier !== "FREE" && !user.razorpaySubscriptionId;
   const monitorCount = await prisma.monitor.count({ where: { userId: session.user.id } });
-  const monitorLimit = monitorLimitFor(user.plan);
+  const monitorLimit = monitorLimitFor(currentTier);
   const usagePercent = Number.isFinite(monitorLimit)
     ? Math.min(100, Math.round((monitorCount / monitorLimit) * 100))
     : 0;
-  const currentPlanDisplay = PLAN_DISPLAY[user.plan];
+  const currentPlanDisplay = PLAN_DISPLAY[currentTier];
 
   return (
     <div className="px-8 py-6">
@@ -45,9 +47,15 @@ export default async function BillingPage() {
             <div className="text-[16px] font-semibold text-[var(--foreground)]">{currentPlanDisplay.name}</div>
           </div>
           <span className="rounded-md bg-[var(--accent-soft)] px-2.5 py-1 text-[12px] font-medium text-[var(--accent)]">
-            {user.plan === "FREE" ? "Active" : (user.subscriptionStatus ?? "Active")}
+            {currentTier === "FREE" ? "Active" : (user.subscriptionStatus ?? "Active")}
           </span>
         </div>
+        {isOneTimeGrant && user.currentPeriodEnd && (
+          <p className="mt-2 text-[12px] text-[var(--muted)]">
+            One-time grant, valid until {user.currentPeriodEnd.toLocaleDateString()} — no auto-renewal, you'll need
+            to upgrade again before then to keep access.
+          </p>
+        )}
 
         <div className="mt-4">
           <div className="mb-1.5 flex items-center justify-between text-[12.5px]">
@@ -75,7 +83,7 @@ export default async function BillingPage() {
       <div className="grid max-w-4xl grid-cols-1 gap-4 sm:grid-cols-3">
         {PLANS.map((plan) => {
           const display = PLAN_DISPLAY[plan.tier];
-          const isCurrent = plan.tier === user.plan;
+          const isCurrent = plan.tier === currentTier;
           const buttonClassName = `mt-5 w-full rounded-lg px-4 py-2 text-[13px] font-medium ${
             isCurrent
               ? "cursor-not-allowed bg-[var(--surface-sunken)] text-[var(--muted)]"
