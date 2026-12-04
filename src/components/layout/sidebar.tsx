@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 import { LayoutDashboard, Radar, Settings, CreditCard, LogOut } from "lucide-react";
+import { SnifflyMark } from "@/components/brand/logo";
 
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -27,10 +28,8 @@ export function Sidebar() {
   return (
     <aside className="flex h-screen w-60 shrink-0 flex-col border-r border-[var(--sidebar-border)] bg-[var(--sidebar-bg)]">
       <div className="flex items-center gap-2 px-5 py-5">
-        <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--accent)]">
-          <Radar className="h-4 w-4 text-white" strokeWidth={2.5} />
-        </div>
-        <span className="text-[15px] font-semibold text-white">ChangeWatch</span>
+        <SnifflyMark className="h-8 w-8" />
+        <span className="font-display text-[24px] leading-none text-white">sniffly</span>
       </div>
 
       <nav className="flex-1 space-y-0.5 px-3">

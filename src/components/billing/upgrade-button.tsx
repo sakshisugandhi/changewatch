@@ -51,7 +51,7 @@ export function UpgradeButton({ plan, className, children }: UpgradeButtonProps)
         ...(data.mode === "one_time"
           ? { order_id: data.orderId, amount: data.amount, currency: "INR" }
           : { subscription_id: data.subscriptionId }),
-        name: "ChangeWatch",
+        name: "Sniffly",
         description: `${plan === "PRO" ? "Pro" : "Team"} plan ${
           data.mode === "one_time" ? "(30-day access)" : "subscription"
         }`,

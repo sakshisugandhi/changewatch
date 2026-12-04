@@ -1,4 +1,4 @@
-// ChangeWatch — Prisma schema
+// Sniffly — Prisma schema
 // Run `npx prisma migrate dev` after setting DATABASE_URL in .env
 
 generator client {
@@ -147,4 +147,14 @@ model ChangeEvent {
 
   @@index([monitorId, detectedAt])
   @@map("change_events")
+}
+
+// Pre-launch waitlist for sniffly.watch: just an email and when it joined.
+model WaitlistEntry {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  source    String?
+  createdAt DateTime @default(now())
+
+  @@map("waitlist_entries")
 }

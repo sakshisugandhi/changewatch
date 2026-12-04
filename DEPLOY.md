@@ -1,4 +1,4 @@
-# Deploying ChangeWatch
+# Deploying Sniffly
 
 Two things need to be deployed separately, because they're fundamentally different workloads:
 
@@ -76,7 +76,7 @@ Railway supports long-running background processes natively (unlike Vercel), whi
    (The worker never touches `AUTH_SECRET` — that's only for the web app's sessions.)
 5. Deploy. Check the **Deployments → Logs** tab — you should see:
    ```
-   ChangeWatch worker started — checking for due monitors every minute.
+   Sniffly worker started — checking for due monitors every minute.
    [tick] N monitor(s) due for a check
    ```
 

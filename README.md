@@ -1,4 +1,4 @@
-# ChangeWatch
+# Sniffly
 
 Snapshot-based website & API change monitor. Register a URL, we poll it on a schedule, diff it against the last snapshot, and alert you when it changes.
 

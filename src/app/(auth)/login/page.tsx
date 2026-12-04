@@ -4,7 +4,8 @@ import { useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
-import { Radar, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { SnifflyMark } from "@/components/brand/logo";
 
 function LoginForm() {
   const router = useRouter();
@@ -40,10 +41,8 @@ function LoginForm() {
   return (
     <>
       <div className="mb-8 flex items-center justify-center gap-2">
-        <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[var(--accent)]">
-          <Radar className="h-4.5 w-4.5 text-white" strokeWidth={2.5} />
-        </div>
-        <span className="text-[17px] font-semibold text-[var(--foreground)]">ChangeWatch</span>
+        <SnifflyMark className="h-9 w-9" />
+        <span className="font-display text-[28px] leading-none text-[var(--foreground)]">sniffly</span>
       </div>
 
       <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm">

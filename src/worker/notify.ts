@@ -22,7 +22,7 @@ interface WebhookAlertInput {
  */
 export async function sendChangeAlert({ toEmail, monitorName, monitorUrl, diff }: SendChangeAlertInput) {
   const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.ALERTS_FROM_EMAIL ?? "alerts@changewatch.local";
+  const from = process.env.ALERTS_FROM_EMAIL ?? "Sniffly <alerts@sniffly.watch>";
 
   const html = renderEmailHtml({ monitorName, monitorUrl, diff });
 
@@ -91,10 +91,10 @@ export async function sendDigestAlert({
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      from: process.env.ALERTS_FROM_EMAIL ?? "alerts@changewatch.local",
+      from: process.env.ALERTS_FROM_EMAIL ?? "Sniffly <alerts@sniffly.watch>",
       to: toEmail,
-      subject: `ChangeWatch daily digest: ${changes.length} change${changes.length === 1 ? "" : "s"}`,
-      html: `<div style="font-family:-apple-system,sans-serif"><h2>Your daily ChangeWatch digest</h2><p>${changes.length} monitored change(s) were detected.</p><ul>${items}</ul></div>`,
+      subject: `Sniffly daily digest: ${changes.length} change${changes.length === 1 ? "" : "s"}`,
+      html: `<div style="font-family:-apple-system,sans-serif"><h2>Your daily Sniffly digest</h2><p>${changes.length} monitored change(s) were detected.</p><ul>${items}</ul></div>`,
     }),
   });
   if (!response.ok) throw new Error(`Resend API error (${response.status})`);
@@ -103,7 +103,7 @@ export async function sendDigestAlert({
 async function postJson(url: string, body: unknown) {
   const response = await fetch(url, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "User-Agent": "ChangeWatch/1.0" },
+    headers: { "Content-Type": "application/json", "User-Agent": "SnifflyBot/1.0" },
     body: JSON.stringify(body),
   });
   if (!response.ok) throw new Error(`Webhook delivery failed with HTTP ${response.status}`);
@@ -147,5 +147,6 @@ function escapeHtml(str: string): string {
   return str
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }

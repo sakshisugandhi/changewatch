@@ -36,7 +36,7 @@ async function tick() {
   await Promise.all(Array.from({ length: CONCURRENCY }, worker));
 }
 
-console.log("ChangeWatch worker started — checking for due monitors every minute.");
+console.log("Sniffly worker started — checking for due monitors every minute.");
 
 // Run once immediately on startup, then on the cron schedule.
 tick().catch((err) => console.error("[tick error]", err));

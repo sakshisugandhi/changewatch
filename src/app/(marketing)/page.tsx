@@ -1,23 +1,39 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { Hero } from "@/components/marketing/hero";
-import { UseCases } from "@/components/marketing/use-cases";
-import { HowItWorks } from "@/components/marketing/how-it-works";
-import { Pricing } from "@/components/marketing/pricing";
-import { FinalCta, MarketingFooter } from "@/components/marketing/final-cta";
+import { WAITLIST_MODE } from "@/lib/launch";
+import { LaunchHero } from "@/components/launch/hero";
+import { SmoothAnchors } from "@/components/launch/smooth-anchors";
+import {
+  Faq,
+  FinalCta,
+  HowItWorks,
+  LaunchFooter,
+  LaunchNav,
+  TodayNext,
+  Why,
+} from "@/components/launch/sections";
 
 export default async function LandingPage() {
-  const session = await auth();
-  if (session?.user) redirect("/monitors");
+  // After launch (live site only), logged-in users go straight to their monitors.
+  // Locally you can always view the landing page, even while signed in.
+  if (!WAITLIST_MODE && process.env.NODE_ENV === "production") {
+    const session = await auth();
+    if (session?.user) redirect("/monitors");
+  }
 
   return (
-    <main>
-      <Hero />
-      <UseCases />
-      <HowItWorks />
-      <Pricing />
-      <FinalCta />
-      <MarketingFooter />
-    </main>
+    <div className="paper-grain min-h-screen text-ink">
+      <SmoothAnchors />
+      <LaunchNav />
+      <main>
+        <LaunchHero />
+        <Why />
+        <HowItWorks />
+        <TodayNext />
+        <Faq />
+        <FinalCta />
+      </main>
+      <LaunchFooter />
+    </div>
   );
 }
